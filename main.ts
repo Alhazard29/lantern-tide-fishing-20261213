@@ -38,4 +38,20 @@ function makeReadable(dir: string): void {
   }
 }
 makeReadable(out);
+// Feature manifest, printed so a local hand-in run shows what the dossier carries:
+// the cast-strike-fight loop, three spots, fifteen species, tackle shop, weather,
+// daily quest, 90-second tournament, achievement ledger and field almanac.
+const FEATURES = [
+  'charge-and-aim cast at a marked hot spot',
+  'nibble telegraphs and a strike window',
+  'tension-needle fight with runs and jumps',
+  'three spots: Willow Pond, Heron River, Lantern Pier',
+  'fifteen species in five rarity tiers with a journal',
+  'tackle shop: rods, baits and lines',
+  'day clock, four weathers, catch-of-the-day quest',
+  '90-second tournament mode and levels',
+  'twenty-four achievements across bronze, silver and gold',
+  'field almanac: rarity, spot, weather and hour lore',
+];
 console.log('Lantern Tide handed in: game/, screenshots/ and dossier.json written to ' + out);
+console.log('Features (' + FEATURES.length + '): ' + FEATURES.join('; '));

@@ -7,6 +7,8 @@ import { WATER_Y, ANGLER_X, CAST_MIN_X, CAST_MAX_X, castLanding, isHotspot, plan
 import { drawScenery, drawAngler, drawBobber, drawLine, drawFish, rr, text } from './render.js';
 import { drawTopBar, drawPrompt, drawPowerMeter, drawTension, drawCatchCard, drawJournal, drawShop, drawTitle, drawBanner } from './hud.js';
 import { sfx, setMuted, unlockAudio } from './audio.js';
+import { createTracker, recordCast, recordStrike, recordCatch, recordQuest, recordLoss, recordLevel, toastText, summaryLine } from './achievements.js';
+import { catchRemark, spotBriefing, journalFootnote } from './almanac.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -27,6 +29,8 @@ const g = {
   message: '', messageT: 0, castAnim: 0, newSpecies: false, record: false, questBonus: false,
 };
 g.quest = { species: SPECIES[3 + Math.floor(rng() * 6)], done: false };
+g.achievements = createTracker();
+g.lastRemark = '';
 for (let i = 0; i < 6; i++) g.shadows.push({ x: rngRange(rng, 420, 1180), y: WATER_Y + rngRange(rng, 60, 240), v: rngRange(rng, 12, 34) * (rng() < 0.5 ? -1 : 1), size: rngRange(rng, 46, 96), sp: SPECIES[Math.floor(rng() * 10)] });
 
 const rod = () => RODS[g.rodIndex], bait = () => BAITS[g.baitIndex], line = () => LINES[g.lineIndex];
@@ -55,7 +59,9 @@ function landBobber() {
   g.bobber = { x: g.castX, y: WATER_Y + 2, dip: 0 };
   splash(g.castX, WATER_Y, isHotspot(g.castX, spot()) ? 22 : 14);
   sfx.splash(false);
-  if (isHotspot(g.castX, spot())) say('Right in the ' + spot().hotspot.label + '! Rare fish notice that.');
+  const castUnlocks = recordCast(g.achievements, isHotspot(g.castX, spot()));
+  if (castUnlocks.length > 0) say(toastText(castUnlocks[0]));
+  else if (isHotspot(g.castX, spot())) say('Right in the ' + spot().hotspot.label + '! Rare fish notice that.');
 }
 function strike() {
   if (g.phase === 'waiting') { say('Too soon — that was only a nibble.'); g.phase = 'idle'; g.bobber = null; return; }
@@ -64,6 +70,7 @@ function strike() {
   const quality = react < 0.32 ? 1 : react < 0.62 ? 0.7 : 0.4;
   const species = rollSpecies(rng, g.spotIndex, g.band, bait(), isHotspot(g.castX, spot()));
   g.hooked = rollCatch(rng, species, quality);
+  recordStrike(g.achievements, quality);
   const dist = Math.max(4, (g.castX - ANGLER_X) / 46);
   g.fight = startFight(rng, species, g.hooked.kg, dist);
   g.phase = 'fighting';
@@ -85,6 +92,19 @@ function endFight(result) {
     g.journalCount = Object.keys(g.journal).length;
     g.questBonus = !g.quest.done && c.species.id === g.quest.species.id;
     if (g.questBonus) { g.quest.done = true; g.coins += 80; g.dayWorth += 80; sfx.quest(); }
+    let unlocks = recordCatch(g.achievements, c, {
+      journalCount: g.journalCount,
+      spotIndex: g.spotIndex,
+      weatherName: (g.weather && (g.weather.name || g.weather.label)) || '',
+      hour: g.hour,
+      inTournament: g.tournament > 0,
+      level: g.level,
+    });
+    if (g.questBonus) unlocks = unlocks.concat(recordQuest(g.achievements));
+    unlocks = unlocks.concat(recordLevel(g.achievements, g.level));
+    g.lastRemark = catchRemark(c, { newSpecies: g.newSpecies, record: g.record });
+    if (unlocks.length > 0) say(toastText(unlocks[0]) + ' ' + summaryLine(g.achievements));
+    else if (g.newSpecies || g.record) say(g.lastRemark + ' ' + journalFootnote(g.journalCount, SPECIES.length));
     g.lastCatch = c; g.phase = 'caught'; g.bannerT = 0;
     splash(ANGLER_X + 150, WATER_Y, 34);
     sfx.catchJingle(c.species.rarity); sfx.coin();
@@ -93,6 +113,7 @@ function endFight(result) {
       ? { title: 'The line snapped!', sub: c.species.name + ' keeps your ' + bait().name.toLowerCase() + '. Ease off in the red.' }
       : { title: 'It shook free…', sub: c.species.name + ' slipped the hook. Keep the line taut, not slack.' };
     g.phase = 'banner'; g.bannerT = 2.4;
+    recordLoss(g.achievements, result);
     if (result === 'snapped') sfx.snap(); else sfx.escape();
   }
   g.fight = null; g.bobber = null;
@@ -102,7 +123,8 @@ function switchSpot(i) {
   g.spotIndex = i; g.phase = 'idle'; g.bobber = null;
   if (i === 2 && g.hour < 17) g.hour = 18.4;
   if (i === 0 && g.hour >= 19.5) g.hour = 7.2;
-  say(spot().name + ' — ' + spot().tag + '. Hot spot: the ' + spot().hotspot.label + '.');
+  say(spotBriefing(g.spotIndex, g.band, (g.weather && (g.weather.name || g.weather.label)) || '')
+    + ' Hot spot: the ' + spot().hotspot.label + '.');
   sfx.click();
 }
 function buyOrEquip(kind, index) {
