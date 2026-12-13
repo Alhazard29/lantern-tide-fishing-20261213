@@ -32,9 +32,9 @@ writeFileSync(join(out, 'dossier.json'), buildDossier(out, caps));
 // file and folder handed in is made world-readable (the output directory itself is untouched).
 function makeReadable(dir: string): void {
   for (const name of readdirSync(dir)) {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) { chmodSync(path, 0o755); makeReadable(path); }
-    else chmodSync(path, 0o644);
+    const entryPath = join(dir, name);
+    if (statSync(entryPath).isDirectory()) { chmodSync(entryPath, 0o755); makeReadable(entryPath); }
+    else chmodSync(entryPath, 0o644);
   }
 }
 makeReadable(out);
