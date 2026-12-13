@@ -220,6 +220,106 @@ export function spotBriefing(spotIndex, band, weatherName) {
   return spot.name + ' — ' + spot.title + '. ' + hour.title + ': ' + weather.appetite;
 }
 
+export const TECHNIQUE_NOTES = [
+  {
+    id: 'charge-cast',
+    name: 'The Charge Cast',
+    steps: 'Hold to charge, release to send the bobber arcing toward the marked water.',
+    keeperTip: 'Full power is a suggestion, not a virtue; the hot spot rewards aim.',
+    commonMistake: 'Releasing at the top of the meter every time and blaming the wind.',
+  },
+  {
+    id: 'nibble-reading',
+    name: 'Reading Nibbles',
+    steps: 'Small dips are gossip; the plunge is the sentence. Strike on the plunge.',
+    keeperTip: 'Count the telegraphs. Two nibbles, then commitment, is the pond\u2019s rhythm.',
+    commonMistake: 'Striking at the first dip and educating the fish for free.',
+  },
+  {
+    id: 'tension-needle',
+    name: 'The Tension Needle',
+    steps: 'Reel to gain line, ease off when the needle reddens, never let it fall slack.',
+    keeperTip: 'The needle is a conversation: pressure, pause, pressure, pause.',
+    commonMistake: 'Holding reel through the red and donating bait to the river.',
+  },
+  {
+    id: 'the-run',
+    name: 'Surviving the Run',
+    steps: 'When a hooked fish runs, give line and keep the angle low and steady.',
+    keeperTip: 'A run ends; a snapped line is forever. Trade distance for time.',
+    commonMistake: 'Winding against a run until something expensive gives way.',
+  },
+  {
+    id: 'the-jump',
+    name: 'The Jump',
+    steps: 'A jumping fish shakes its head at the top of the arc; soften, then recover.',
+    keeperTip: 'Dip the rod tip as it leaves the water and lift as it lands.',
+    commonMistake: 'Keeping full tension through the jump and pulling the hook free.',
+  },
+  {
+    id: 'hotspot-discipline',
+    name: 'Hot Spot Discipline',
+    steps: 'Land inside the marked water and rare fish take notice of the splash.',
+    keeperTip: 'Trim your aim with the arrow keys; small corrections, big visitors.',
+    commonMistake: 'Casting past the mark all day because further feels braver.',
+  },
+  {
+    id: 'tournament-pace',
+    name: 'Tournament Pace',
+    steps: 'Ninety seconds: short casts, fast strikes, no admiring the catch card.',
+    keeperTip: 'In a rush, common fish at speed beat legends at leisure.',
+    commonMistake: 'Spending the tournament on one epic argument with a heavy fish.',
+  },
+];
+
+export const TACKLE_LORE = [
+  {
+    kind: 'rod',
+    title: 'Rods remember hands',
+    lore: 'A better rod does not catch fish; it forgives the angler who almost did.',
+    upgradeNote: 'Reach first, then forgiveness, then the quiet confidence of carbon.',
+  },
+  {
+    kind: 'bait',
+    title: 'Bait is an invitation',
+    lore: 'Every bait is a rumour spread underwater about a meal worth travelling for.',
+    upgradeNote: 'Richer bait shortens the wait and lengthens the guest list.',
+  },
+  {
+    kind: 'line',
+    title: 'Line is a promise',
+    lore: 'The line is the thinnest part of the plan and the part the fish tests first.',
+    upgradeNote: 'Stronger line buys seconds in the red, and seconds land legends.',
+  },
+];
+
+export const SEASON_NOTES = [
+  { name: 'First thaw', note: 'Cold water, slow fish, honest strikes. Dress warmer than the heron.' },
+  { name: 'Willow shade', note: 'The pond\u2019s shadow is a dining room; cast to its edge at noon.' },
+  { name: 'River rise', note: 'High water moves the hot spots and the heron\u2019s opinions alike.' },
+  { name: 'Lantern festival', note: 'Extra lanterns on the pier; rare fish attend out of vanity.' },
+  { name: 'Harvest dusk', note: 'Long evenings, full baskets, and the keeper chalking overtime.' },
+  { name: 'First frost', note: 'Thin ice at the margins; the deep spots keep the last secrets.' },
+];
+
+export function techniqueById(id) {
+  for (const technique of TECHNIQUE_NOTES) {
+    if (technique.id === id) return technique;
+  }
+  return TECHNIQUE_NOTES[0];
+}
+
+export function tackleLore(kind) {
+  for (const entry of TACKLE_LORE) {
+    if (entry.kind === kind) return entry;
+  }
+  return TACKLE_LORE[0];
+}
+
+export function seasonNote(seedText) {
+  return SEASON_NOTES[hashText(String(seedText)) % SEASON_NOTES.length];
+}
+
 export function rarityBadge(rarity) {
   const lore = rarityLore(rarity);
   return lore.name + ' — ' + lore.title;

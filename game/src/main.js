@@ -9,6 +9,7 @@ import { drawTopBar, drawPrompt, drawPowerMeter, drawTension, drawCatchCard, dra
 import { sfx, setMuted, unlockAudio } from './audio.js';
 import { createTracker, recordCast, recordStrike, recordCatch, recordQuest, recordLoss, recordLevel, toastText, summaryLine } from './achievements.js';
 import { catchRemark, spotBriefing, journalFootnote } from './almanac.js';
+import { createBoard, recordBoardCatch, recordBoardLoss, approvalLine, boardSummary } from './challenges.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -30,6 +31,7 @@ const g = {
 };
 g.quest = { species: SPECIES[3 + Math.floor(rng() * 6)], done: false };
 g.achievements = createTracker();
+g.board = createBoard('lantern-tide-day');
 g.lastRemark = '';
 for (let i = 0; i < 6; i++) g.shadows.push({ x: rngRange(rng, 420, 1180), y: WATER_Y + rngRange(rng, 60, 240), v: rngRange(rng, 12, 34) * (rng() < 0.5 ? -1 : 1), size: rngRange(rng, 46, 96), sp: SPECIES[Math.floor(rng() * 10)] });
 
@@ -102,8 +104,19 @@ function endFight(result) {
     });
     if (g.questBonus) unlocks = unlocks.concat(recordQuest(g.achievements));
     unlocks = unlocks.concat(recordLevel(g.achievements, g.level));
+    const boardDone = recordBoardCatch(g.board, c, {
+      spotIndex: g.spotIndex,
+      hour: g.hour,
+      inTournament: g.tournament > 0,
+      fromHotspot: isHotspot(g.castX, spot()),
+    });
+    for (const challenge of boardDone) {
+      g.coins += challenge.reward;
+      g.dayWorth += challenge.reward;
+    }
     g.lastRemark = catchRemark(c, { newSpecies: g.newSpecies, record: g.record });
-    if (unlocks.length > 0) say(toastText(unlocks[0]) + ' ' + summaryLine(g.achievements));
+    if (boardDone.length > 0) say(approvalLine(boardDone[0]) + ' ' + boardSummary(g.board));
+    else if (unlocks.length > 0) say(toastText(unlocks[0]) + ' ' + summaryLine(g.achievements));
     else if (g.newSpecies || g.record) say(g.lastRemark + ' ' + journalFootnote(g.journalCount, SPECIES.length));
     g.lastCatch = c; g.phase = 'caught'; g.bannerT = 0;
     splash(ANGLER_X + 150, WATER_Y, 34);
@@ -114,6 +127,7 @@ function endFight(result) {
       : { title: 'It shook free…', sub: c.species.name + ' slipped the hook. Keep the line taut, not slack.' };
     g.phase = 'banner'; g.bannerT = 2.4;
     recordLoss(g.achievements, result);
+    recordBoardLoss(g.board);
     if (result === 'snapped') sfx.snap(); else sfx.escape();
   }
   g.fight = null; g.bobber = null;
